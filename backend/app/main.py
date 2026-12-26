@@ -1,33 +1,10 @@
-from functools import lru_cache
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic_settings import BaseSettings, SettingsConfigDict
-from sqlalchemy import create_engine, text
-from sqlalchemy.engine import Engine
+from sqlalchemy import text
 
-from app.auth import init_auth_schema, router as auth_router
-
-
-class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
-
-    database_url: str = "postgresql+psycopg://dewmist:dewmist@localhost:5433/dewmist"
-    cors_origins: str = "http://localhost:5173"
-
-    @property
-    def cors_origin_list(self) -> list[str]:
-        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
-
-
-@lru_cache
-def get_settings() -> Settings:
-    return Settings()
-
-
-@lru_cache
-def get_engine() -> Engine:
-    return create_engine(get_settings().database_url, pool_pre_ping=True)
+from app.features.user.api.auth import router as auth_router
+from app.features.user.models.tables import create_auth_tables
+from app.runtime import get_engine, get_settings
 
 
 settings = get_settings()
@@ -45,7 +22,8 @@ app.include_router(auth_router)
 
 @app.on_event("startup")
 def startup() -> None:
-    init_auth_schema(get_engine())
+    with get_engine().begin() as connection:
+        create_auth_tables(connection)
 
 
 @app.get("/health")
