@@ -30,3 +30,6 @@ Copy `.env.example` to `.env`. Do not commit `.env`.
 | `DATABASE_URL` | Postgres connection string for local API runs |
 | `CORS_ORIGINS` | Allowed browser origins for the API |
 | `VITE_API_PROXY_TARGET` | Vite proxy target used by the frontend container |
+| `AUTH_SEED_USERNAME` | Optional local seed username created on API startup |
+| `AUTH_SEED_PASSWORD` | Optional local seed password created on API startup |
+| `AUTH_SEED_DISPLAY_NAME` | Display name for the seeded local user |

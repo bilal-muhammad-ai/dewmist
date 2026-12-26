@@ -1,0 +1,106 @@
+.dm-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+}
+
+.dm-button:focus-visible {
+  outline: none;
+  box-shadow: var(--dm-focus);
+}
+
+.dm-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.62;
+  transform: none;
+  box-shadow: none;
+}
+
+.dm-button--full {
+  width: 100%;
+}
+
+.dm-button--sm {
+  min-height: 40px;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.92rem;
+}
+
+.dm-button--md {
+  min-height: 48px;
+  padding: 0.65rem 1.1rem;
+  font-size: 1rem;
+}
+
+.dm-button--lg {
+  min-height: 54px;
+  padding: 0.8rem 1.25rem;
+  font-size: 1.08rem;
+}
+
+.dm-button--primary {
+  color: var(--dm-white);
+  background: linear-gradient(180deg, #2aa4f5 0%, #087de0 52%, #0668c4 100%);
+  box-shadow: var(--dm-shadow-button);
+}
+
+.dm-button--primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 26px rgba(8, 125, 224, 0.38);
+}
+
+.dm-button--secondary {
+  color: var(--dm-deep);
+  background: #e8f4ff;
+}
+
+.dm-button--secondary:hover:not(:disabled) {
+  background: #d7ecff;
+}
+
+.dm-button--outline {
+  color: var(--dm-primary);
+  background: transparent;
+  border-color: var(--dm-primary);
+}
+
+.dm-button--outline:hover:not(:disabled) {
+  background: rgba(8, 125, 224, 0.08);
+}
+
+.dm-button--danger {
+  color: var(--dm-white);
+  background: linear-gradient(180deg, #f04438 0%, #d92d20 100%);
+}
+
+.dm-button--danger:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.dm-button__spinner {
+  width: 1.05rem;
+  height: 1.05rem;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: dm-spin 0.7s linear infinite;
+}
+
+.dm-button--secondary .dm-button__spinner,
+.dm-button--outline .dm-button__spinner {
+  border-color: rgba(18, 59, 145, 0.2);
+  border-top-color: currentColor;
+}
+
+@keyframes dm-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,56 +1,89 @@
 import { useEffect, useState } from "react"
-
-type HealthState = "checking" | "ok" | "error"
+import { HomePage } from "./app/HomePage"
+import { meRequest } from "./app/auth/authApi"
+import { clearSession, getStoredToken } from "./app/auth/session"
+import { currentPath, navigate } from "./app/navigation"
+import { LoginPage } from "./app/features/user/login"
 
 export function App() {
-  const [health, setHealth] = useState<HealthState>("checking")
+  const [path, setPath] = useState(currentPath)
+  const [ready, setReady] = useState(false)
+  const [authenticated, setAuthenticated] = useState(false)
+
+  useEffect(() => {
+    const syncPath = () => setPath(currentPath())
+    window.addEventListener("popstate", syncPath)
+    return () => {
+      window.removeEventListener("popstate", syncPath)
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
 
-    fetch("/health")
-      .then(async (response) => {
-        if (!response.ok) {
-          throw new Error(`Health check failed with ${response.status}`)
-        }
-        const payload = (await response.json()) as { status?: string }
+    async function restoreSession() {
+      const token = getStoredToken()
+      if (!token) {
         if (!cancelled) {
-          setHealth(payload.status === "ok" ? "ok" : "error")
+          setAuthenticated(false)
+          setReady(true)
         }
-      })
-      .catch(() => {
+        return
+      }
+
+      try {
+        await meRequest(token)
         if (!cancelled) {
-          setHealth("error")
+          setAuthenticated(true)
         }
-      })
+      } catch {
+        clearSession(false)
+        if (!cancelled) {
+          setAuthenticated(false)
+        }
+      } finally {
+        if (!cancelled) {
+          setReady(true)
+        }
+      }
+    }
+
+    void restoreSession()
+
+    const onAuthChange = () => {
+      void restoreSession()
+    }
+    window.addEventListener("dewmist-auth", onAuthChange)
 
     return () => {
       cancelled = true
+      window.removeEventListener("dewmist-auth", onAuthChange)
     }
   }, [])
 
-  const statusLabel =
-    health === "checking" ? "Checking API…" : health === "ok" ? "API healthy" : "API unavailable"
+  useEffect(() => {
+    if (!ready) {
+      return
+    }
+    if (!authenticated && path !== "/login") {
+      navigate("/login")
+    }
+    if (authenticated && (path === "/login" || path === "")) {
+      navigate("/")
+    }
+  }, [authenticated, path, ready])
 
-  return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center px-6">
-      <p className="text-sm font-medium uppercase tracking-[0.2em] text-mist-700">DewMist</p>
-      <h1 className="mt-3 text-4xl font-semibold text-mist-900">Frontend and backend are ready</h1>
-      <p className="mt-4 text-base text-mist-700">
-        This starter page calls <code className="rounded bg-mist-100 px-1.5 py-0.5">/health</code> through
-        the Vite proxy.
-      </p>
-      <p
-        className={`mt-8 inline-flex w-fit rounded-full px-3 py-1 text-sm font-medium ${
-          health === "ok"
-            ? "bg-emerald-100 text-emerald-800"
-            : health === "error"
-              ? "bg-red-100 text-red-800"
-              : "bg-mist-100 text-mist-700"
-        }`}
-      >
-        {statusLabel}
-      </p>
-    </main>
-  )
+  if (!ready) {
+    return (
+      <main className="flex min-h-screen items-center justify-center" dir="rtl">
+        <p>لوڈ ہو رہا ہے…</p>
+      </main>
+    )
+  }
+
+  if (!authenticated) {
+    return <LoginPage />
+  }
+
+  return <HomePage />
 }
