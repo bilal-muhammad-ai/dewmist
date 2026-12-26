@@ -1,5 +1,5 @@
-import { AuthCard } from "../../app/components/layout/AuthCard"
-import { AuthLayout } from "../../app/components/layout/AuthLayout"
+import { AuthCard } from "../../../components/layout/AuthCard"
+import { AuthLayout } from "../../../components/layout/AuthLayout"
 import { LoginBranding } from "./components/LoginBranding"
 import { LoginFooter } from "./components/LoginFooter"
 import { LoginHeader } from "./components/LoginHeader"

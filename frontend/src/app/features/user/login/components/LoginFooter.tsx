@@ -1,4 +1,4 @@
-import { Icon } from "../../../app/components/icons/Icon"
+import { Icon } from "../../../../components/icons/Icon"
 import { loginCopy } from "../copy"
 
 export function LoginFooter() {

@@ -1,4 +1,4 @@
-import familyUrl from "../../../assets/images/dewmist-login-family.png"
+import familyUrl from "../../../../../assets/images/dewmist-login-family.png"
 import { loginCopy } from "../copy"
 
 export function LoginBranding() {

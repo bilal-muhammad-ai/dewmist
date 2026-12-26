@@ -3,7 +3,7 @@ import { HomePage } from "./app/HomePage"
 import { meRequest } from "./app/auth/authApi"
 import { clearSession, getStoredToken } from "./app/auth/session"
 import { currentPath, navigate } from "./app/navigation"
-import { LoginPage } from "./user/login"
+import { LoginPage } from "./app/features/user/login"
 
 export function App() {
   const [path, setPath] = useState(currentPath)

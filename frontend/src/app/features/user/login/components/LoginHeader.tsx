@@ -1,4 +1,4 @@
-import { DewMistLogo } from "../../../app/components/brand/DewMistLogo"
+import { DewMistLogo } from "../../../../components/brand/DewMistLogo"
 import { loginCopy } from "../copy"
 
 export function LoginHeader() {
