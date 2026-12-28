@@ -21,18 +21,26 @@ docker compose up --build
 
 The frontend proxies `/health` to the API. A healthy stack shows **API healthy** on the home page.
 
+`docker compose up --build` starts Postgres, runs `alembic upgrade head`, then starts the API. The API checks database connectivity on `/health` and does not create tables.
+
+To apply migrations manually:
+
+```bash
+docker compose run --rm api alembic upgrade head
+```
+
 ## Seed a local user
 
 Set `AUTH_SEED_USERNAME` and `AUTH_SEED_PASSWORD` in `.env` before starting
-Compose. Once the API is healthy, run:
+Compose. Once migrations have run and the API is healthy, run:
 
 ```bash
 docker compose exec api python -m app.seed.user
 ```
 
-The API creates the auth tables on startup but does not seed a user. The command
-does nothing if either the username or password is missing and does not change
-any existing user with the configured username.
+The command does nothing if either the username or password is missing and does
+not change any existing user with the configured username. Seed does not create
+tables; run migrations first.
 
 ## Run auth API tests
 
