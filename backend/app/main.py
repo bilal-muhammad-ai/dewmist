@@ -2,6 +2,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
+from app.api import private_api
+from app.features.customer.models.tables import create_customer_tables
 from app.features.user.api.auth import router as auth_router
 from app.features.user.models.tables import create_auth_tables
 from app.runtime import get_engine, get_settings
@@ -18,12 +20,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(auth_router)
+app.include_router(private_api)
 
 
 @app.on_event("startup")
 def startup() -> None:
     with get_engine().begin() as connection:
         create_auth_tables(connection)
+        create_customer_tables(connection)
 
 
 @app.get("/health")
