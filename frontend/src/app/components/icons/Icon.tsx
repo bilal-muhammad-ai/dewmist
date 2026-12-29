@@ -1,6 +1,7 @@
 import type { SVGProps } from "react"
+import { strokeIcons, type StrokeIconName } from "./strokeIcons"
 
-export type IconName =
+export type FilledIconName =
   | "user"
   | "lock"
   | "eye"
@@ -10,13 +11,18 @@ export type IconName =
   | "check"
   | "alert"
 
+export type IconName = FilledIconName | StrokeIconName
+
+export type IconVariant = "filled" | "stroke"
+
 type IconProps = SVGProps<SVGSVGElement> & {
   name: IconName
   size?: number
   title?: string
+  variant?: IconVariant
 }
 
-const paths: Record<IconName, string> = {
+const filledPaths: Record<FilledIconName, string> = {
   user: "M12 12a4.25 4.25 0 1 0-4.25-4.25A4.25 4.25 0 0 0 12 12Zm0 2.25c-3.6 0-6.75 1.8-6.75 4.05V20h13.5v-1.7c0-2.25-3.15-4.05-6.75-4.05Z",
   lock: "M17.25 10.5h-.75V8.25a4.5 4.5 0 1 0-9 0V10.5H6.75A1.75 1.75 0 0 0 5 12.25v6A1.75 1.75 0 0 0 6.75 20h10.5A1.75 1.75 0 0 0 19 18.25v-6a1.75 1.75 0 0 0-1.75-1.75ZM9 8.25a3 3 0 1 1 6 0V10.5H9Z",
   eye: "M12 5.25C7.2 5.25 3.2 8.2 1.75 12 3.2 15.8 7.2 18.75 12 18.75S20.8 15.8 22.25 12C20.8 8.2 16.8 5.25 12 5.25Zm0 11A3.75 3.75 0 1 1 15.75 12 3.75 3.75 0 0 1 12 16.25Zm0-6A2.25 2.25 0 1 0 14.25 12 2.25 2.25 0 0 0 12 10.25Z",
@@ -28,19 +34,70 @@ const paths: Record<IconName, string> = {
   alert: "M12 3.5 2.8 19.5h18.4Zm0 5.2 5.3 9.1H6.7Zm-.9 2.3h1.8v3.8h-1.8Zm0 4.8h1.8V17h-1.8Z",
 }
 
-export function Icon({ name, size = 20, title, ...props }: IconProps) {
+function isFilledIconName(name: IconName): name is FilledIconName {
+  return name in filledPaths
+}
+
+function isStrokeIconName(name: IconName): name is StrokeIconName {
+  return name in strokeIcons
+}
+
+function resolveVariant(name: IconName, variant?: IconVariant): IconVariant {
+  if (variant === "stroke" && isStrokeIconName(name)) {
+    return "stroke"
+  }
+  if (variant === "filled" && isFilledIconName(name)) {
+    return "filled"
+  }
+  if (isFilledIconName(name)) {
+    return "filled"
+  }
+  return "stroke"
+}
+
+export function Icon({ name, size, title, variant, ...props }: IconProps) {
+  const resolvedVariant = resolveVariant(name, variant)
+  const resolvedSize = size ?? (resolvedVariant === "stroke" ? 21 : 20)
+  const accessibility = {
+    "aria-hidden": title ? undefined : true,
+    role: title ? "img" : "presentation",
+  } as const
+
+  if (resolvedVariant === "stroke" && isStrokeIconName(name)) {
+    return (
+      <svg
+        width={resolvedSize}
+        height={resolvedSize}
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.8}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        {...accessibility}
+        {...props}
+      >
+        {title ? <title>{title}</title> : null}
+        {strokeIcons[name]}
+      </svg>
+    )
+  }
+
+  if (!isFilledIconName(name)) {
+    return null
+  }
+
   return (
     <svg
-      width={size}
-      height={size}
+      width={resolvedSize}
+      height={resolvedSize}
       viewBox="0 0 24 24"
       fill="currentColor"
-      aria-hidden={title ? undefined : true}
-      role={title ? "img" : "presentation"}
+      {...accessibility}
       {...props}
     >
       {title ? <title>{title}</title> : null}
-      <path d={paths[name]} />
+      <path d={filledPaths[name]} />
     </svg>
   )
 }
