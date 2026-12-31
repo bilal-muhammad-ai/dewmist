@@ -28,7 +28,7 @@ export function SearchField({ value, placeholder, delay = 350, onChange }: Searc
   return (
     <label className="dm-search-field">
       <Icon name="search" />
-      <input value={draft} placeholder={placeholder} aria-label={placeholder} onChange={(event) => setDraft(event.target.value)} />
+      <input dir="auto" value={draft} placeholder={placeholder} aria-label={placeholder} onChange={(event) => setDraft(event.target.value)} />
     </label>
   )
 }
