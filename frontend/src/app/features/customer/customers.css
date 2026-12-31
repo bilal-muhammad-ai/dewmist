@@ -1,0 +1,7 @@
+.dm-customer-page{display:flex;flex-direction:column;gap:4px}
+.dm-customer-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.dm-customer-success{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#dcf8eb;color:#0da45b;font-weight:700}
+.dm-customer-form{display:flex;flex-direction:column;gap:12px}
+.dm-customer-detail{display:flex;flex-direction:column;gap:10px}
+.dm-customer-detail p{margin:0;color:#17365f}
+.dm-customer-detail strong{display:block;color:#5b7694;font-size:12px;margin-bottom:2px}

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react"
-import { HomePage } from "./app/HomePage"
+import { AppPages } from "./app/AppPages"
 import { meRequest } from "./app/auth/authApi"
 import { clearSession, getStoredToken } from "./app/auth/session"
+import { AppShell } from "./app/components/layout/AppShell"
 import { currentPath, navigate } from "./app/navigation"
 import { LoginPage } from "./app/features/user/login"
 
@@ -85,5 +86,9 @@ export function App() {
     return <LoginPage />
   }
 
-  return <HomePage />
+  return (
+    <AppShell>
+      <AppPages path={path} />
+    </AppShell>
+  )
 }

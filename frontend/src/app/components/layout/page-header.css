@@ -1,0 +1,39 @@
+.dm-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.dm-page-header__copy h1 {
+  margin: 0;
+  color: #102e59;
+  font-size: 28px;
+  font-weight: 800;
+}
+
+.dm-page-header__copy p {
+  margin: 6px 0 0;
+  color: #5b7694;
+  font-size: 14px;
+}
+
+.dm-page-header__action {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 760px) {
+  .dm-page-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dm-page-header__copy h1 {
+    font-size: 22px;
+  }
+
+  .dm-page-header__action .dm-button {
+    width: 100%;
+  }
+}
