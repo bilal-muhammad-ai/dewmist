@@ -6,7 +6,15 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.api import private_api
-from app.features.customer.models.customer import CustomerCreate, CustomerOut, CustomerUpdate
+from app.features.customer.models.customer import (
+    CustomerBulkDelete,
+    CustomerCreate,
+    CustomerListQuery,
+    CustomerListResponse,
+    CustomerOut,
+    CustomerSummary,
+    CustomerUpdate,
+)
 from app.features.customer.service import customers
 from app.features.user.models.auth import UserOut
 from app.features.user.service import auth
@@ -22,14 +30,25 @@ CUSTOMER = CustomerOut(
     phone_number="03001234567",
     street_address="12 Street 4",
     ward_name="Ward 3",
+    house_number="12",
+    status="active",
     created_at=NOW,
     updated_at=NOW,
+)
+LIST_RESPONSE = CustomerListResponse(
+    items=[CUSTOMER],
+    total=1,
+    page=1,
+    page_size=10,
+    summary=CustomerSummary(total=1, active=1, inactive=0),
 )
 PAYLOAD = {
     "name": "Amina Khan",
     "phone_number": "03001234567",
     "street_address": "12 Street 4",
     "ward_name": "Ward 3",
+    "house_number": "12",
+    "status": "active",
 }
 
 
@@ -45,7 +64,14 @@ def api(monkeypatch):
     monkeypatch.setattr(auth, "get_current_user", auth_service["get_current_user"])
 
     service = {}
-    for name in ("list_customers", "get_customer", "create_customer", "update_customer", "delete_customer"):
+    for name in (
+        "list_customers",
+        "get_customer",
+        "create_customer",
+        "update_customer",
+        "delete_customer",
+        "bulk_delete_customers",
+    ):
         service[name] = create_autospec(getattr(customers, name))
         monkeypatch.setattr(customers, name, service[name])
 
@@ -55,13 +81,54 @@ def api(monkeypatch):
 
 def test_list_customers_returns_records(api):
     client, service, engine, _ = api
-    service["list_customers"].return_value = [CUSTOMER]
+    service["list_customers"].return_value = LIST_RESPONSE
 
     response = client.get("/api/customers", headers=BEARER)
 
     assert response.status_code == 200
-    assert response.json() == [CUSTOMER.model_dump(mode="json")]
-    service["list_customers"].assert_called_once_with(engine)
+    assert response.json() == LIST_RESPONSE.model_dump(mode="json")
+    service["list_customers"].assert_called_once()
+    called_engine, query = service["list_customers"].call_args.args
+    assert called_engine is engine
+    assert query == CustomerListQuery()
+
+
+def test_list_customers_passes_filters(api):
+    client, service, engine, _ = api
+    service["list_customers"].return_value = LIST_RESPONSE
+
+    response = client.get(
+        "/api/customers",
+        headers=BEARER,
+        params={
+            "search": "Amina",
+            "status": "inactive",
+            "registered_from": "2026-12-01",
+            "registered_to": "2026-12-29",
+            "location": "Ward 3",
+            "page": 2,
+            "page_size": 25,
+        },
+    )
+
+    assert response.status_code == 200
+    query = service["list_customers"].call_args.args[1]
+    assert query.search == "Amina"
+    assert query.status == "inactive"
+    assert str(query.registered_from) == "2026-12-01"
+    assert query.page == 2
+    assert query.page_size == 25
+    service["list_customers"].assert_called_once()
+    assert service["list_customers"].call_args.args[0] is engine
+
+
+def test_list_customers_rejects_invalid_page_size(api):
+    client, service, _, _ = api
+
+    response = client.get("/api/customers", headers=BEARER, params={"page_size": 15})
+
+    assert response.status_code == 422
+    service["list_customers"].assert_not_called()
 
 
 def test_create_customer_returns_created_record(api):
@@ -107,6 +174,15 @@ def test_delete_customer_returns_no_content(api):
     service["delete_customer"].assert_called_once_with(engine, 1)
 
 
+def test_bulk_delete_customers_returns_no_content(api):
+    client, service, engine, _ = api
+
+    response = client.post("/api/customers/bulk-delete", json={"ids": [1, 2]}, headers=BEARER)
+
+    assert response.status_code == 204
+    service["bulk_delete_customers"].assert_called_once_with(engine, CustomerBulkDelete(ids=[1, 2]))
+
+
 @pytest.mark.parametrize(
     "payload",
     [
@@ -116,6 +192,7 @@ def test_delete_customer_returns_no_content(api):
         {**PAYLOAD, "ward_name": ""},
         {**PAYLOAD, "name": "   "},
         {"phone_number": PAYLOAD["phone_number"], "street_address": PAYLOAD["street_address"], "ward_name": PAYLOAD["ward_name"]},
+        {**PAYLOAD, "status": "paused"},
     ],
 )
 def test_create_customer_rejects_invalid_request(api, payload):
@@ -166,6 +243,7 @@ def test_customer_routes_return_not_found(api, method, path, service_name):
         ("get", "/api/customers/1"),
         ("put", "/api/customers/1"),
         ("delete", "/api/customers/1"),
+        ("post", "/api/customers/bulk-delete"),
     ],
 )
 def test_customer_routes_require_authentication(api, method, path):
@@ -173,7 +251,10 @@ def test_customer_routes_require_authentication(api, method, path):
     request = getattr(client, method)
     kwargs = {}
     if method in {"post", "put"}:
-        kwargs["json"] = PAYLOAD
+        if path.endswith("/bulk-delete"):
+            kwargs["json"] = {"ids": [1]}
+        else:
+            kwargs["json"] = PAYLOAD
 
     response = request(path, **kwargs)
 

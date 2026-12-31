@@ -1,10 +1,18 @@
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
 
-from sqlalchemy import select
+from sqlalchemy import Select, func, or_, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from app.features.customer.models.customer import CustomerCreate, CustomerOut, CustomerUpdate
+from app.features.customer.models.customer import (
+    CustomerBulkDelete,
+    CustomerCreate,
+    CustomerListQuery,
+    CustomerListResponse,
+    CustomerOut,
+    CustomerSummary,
+    CustomerUpdate,
+)
 from app.features.customer.models.persistence import Customer
 
 
@@ -23,6 +31,8 @@ def _to_out(customer: Customer) -> CustomerOut:
         phone_number=customer.phone_number,
         street_address=customer.street_address,
         ward_name=customer.ward_name,
+        house_number=customer.house_number,
+        status=customer.status,  # type: ignore[arg-type]
         created_at=customer.created_at,
         updated_at=customer.updated_at,
     )
@@ -35,10 +45,55 @@ def _get_customer(session: Session, customer_id: int) -> Customer:
     return customer
 
 
-def list_customers(engine: Engine) -> list[CustomerOut]:
+def _apply_filters(statement: Select[tuple[Customer]], query: CustomerListQuery) -> Select[tuple[Customer]]:
+    if query.search:
+        pattern = f"%{query.search}%"
+        statement = statement.where(
+            or_(
+                Customer.name.ilike(pattern),
+                Customer.phone_number.ilike(pattern),
+                Customer.street_address.ilike(pattern),
+            )
+        )
+    if query.status:
+        statement = statement.where(Customer.status == query.status)
+    if query.location:
+        pattern = f"%{query.location}%"
+        statement = statement.where(
+            or_(Customer.street_address.ilike(pattern), Customer.ward_name.ilike(pattern))
+        )
+    if query.registered_from:
+        start = datetime.combine(query.registered_from, time.min, tzinfo=timezone.utc)
+        statement = statement.where(Customer.created_at >= start)
+    if query.registered_to:
+        end = datetime.combine(query.registered_to, time.max, tzinfo=timezone.utc)
+        statement = statement.where(Customer.created_at <= end)
+    return statement
+
+
+def _summary(session: Session) -> CustomerSummary:
+    total = session.scalar(select(func.count()).select_from(Customer)) or 0
+    active = session.scalar(select(func.count()).select_from(Customer).where(Customer.status == "active")) or 0
+    inactive = session.scalar(select(func.count()).select_from(Customer).where(Customer.status == "inactive")) or 0
+    return CustomerSummary(total=total, active=active, inactive=inactive)
+
+
+def list_customers(engine: Engine, query: CustomerListQuery) -> CustomerListResponse:
     with Session(engine) as session:
-        customers = session.scalars(select(Customer).order_by(Customer.id)).all()
-        return [_to_out(customer) for customer in customers]
+        filtered = _apply_filters(select(Customer), query)
+        total = session.scalar(select(func.count()).select_from(filtered.subquery())) or 0
+        customers = session.scalars(
+            filtered.order_by(Customer.created_at.desc(), Customer.id.desc())
+            .offset((query.page - 1) * query.page_size)
+            .limit(query.page_size)
+        ).all()
+        return CustomerListResponse(
+            items=[_to_out(customer) for customer in customers],
+            total=total,
+            page=query.page,
+            page_size=query.page_size,
+            summary=_summary(session),
+        )
 
 
 def get_customer(engine: Engine, customer_id: int) -> CustomerOut:
@@ -53,6 +108,8 @@ def create_customer(engine: Engine, payload: CustomerCreate) -> CustomerOut:
             phone_number=payload.phone_number,
             street_address=payload.street_address,
             ward_name=payload.ward_name,
+            house_number=payload.house_number,
+            status=payload.status,
         )
         session.add(customer)
         session.flush()
@@ -67,6 +124,8 @@ def update_customer(engine: Engine, customer_id: int, payload: CustomerUpdate) -
         customer.phone_number = payload.phone_number
         customer.street_address = payload.street_address
         customer.ward_name = payload.ward_name
+        customer.house_number = payload.house_number
+        customer.status = payload.status
         customer.updated_at = _utcnow()
         session.flush()
         session.refresh(customer)
@@ -77,3 +136,14 @@ def delete_customer(engine: Engine, customer_id: int) -> None:
     with Session(engine) as session, session.begin():
         customer = _get_customer(session, customer_id)
         session.delete(customer)
+
+
+def bulk_delete_customers(engine: Engine, payload: CustomerBulkDelete) -> None:
+    with Session(engine) as session, session.begin():
+        customers = session.scalars(select(Customer).where(Customer.id.in_(payload.ids))).all()
+        found_ids = {customer.id for customer in customers}
+        missing = [customer_id for customer_id in payload.ids if customer_id not in found_ids]
+        if missing:
+            raise CustomerNotFoundError
+        for customer in customers:
+            session.delete(customer)

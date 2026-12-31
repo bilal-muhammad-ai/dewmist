@@ -6,3 +6,13 @@ export function navigate(path: string) {
 export function currentPath() {
   return window.location.pathname
 }
+
+export function pathMatches(itemPath: string | undefined, activePath: string) {
+  if (!itemPath) {
+    return false
+  }
+  if (itemPath === "/") {
+    return activePath === "/"
+  }
+  return activePath === itemPath || activePath.startsWith(`${itemPath}/`)
+}

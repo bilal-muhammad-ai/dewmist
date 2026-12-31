@@ -54,6 +54,7 @@ export function TextField({
           aria-invalid={Boolean(error)}
           aria-describedby={error ? errorId : undefined}
           {...props}
+          dir={props.dir ?? "auto"}
         />
         {trailing}
       </div>
