@@ -21,6 +21,16 @@ docker compose up --build
 
 The frontend proxies `/health` to the API. A healthy stack shows **API healthy** on the home page.
 
+## Phone access with ngrok
+
+Set `NGROK_AUTHTOKEN` in `.env` from the [ngrok dashboard](https://dashboard.ngrok.com/get-started/your-authtoken), then start Compose as usual. The `tunnel` service publishes the Vite app on this account's stable HTTPS domain.
+
+```bash
+docker compose logs tunnel
+```
+
+Open the HTTPS URL from that log on a phone. Free accounts cannot pick a custom hostname. The first visit shows ngrok's browser warning; tap **Visit Site** to continue.
+
 `docker compose up --build` starts Postgres, runs `alembic upgrade head`, then starts the API. The API checks database connectivity on `/health` and does not create tables.
 
 To apply migrations manually:
@@ -65,3 +75,4 @@ Copy `.env.example` to `.env`. Do not commit `.env`.
 | `AUTH_SEED_USERNAME` | Username used by the manual seed command |
 | `AUTH_SEED_PASSWORD` | Password used by the manual seed command |
 | `AUTH_SEED_DISPLAY_NAME` | Optional display name used by the manual seed command |
+| `NGROK_AUTHTOKEN` | ngrok authtoken used by the Compose `tunnel` service |
