@@ -1,0 +1,32 @@
+.dm-avatar-initials {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #e4f5ff, #a8d7f8);
+  color: #0b65bc;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  border: 1px solid #c9e1f6;
+}
+
+.dm-avatar-initials--md {
+  width: 44px;
+  height: 44px;
+  font-size: 15px;
+}
+
+.dm-avatar-initials--lg {
+  width: 64px;
+  height: 64px;
+  font-size: 20px;
+}
+
+@media (max-width: 760px) {
+  .dm-avatar-initials--lg {
+    width: 52px;
+    height: 52px;
+    font-size: 17px;
+    border-radius: 14px;
+  }
+}
