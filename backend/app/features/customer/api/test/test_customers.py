@@ -28,9 +28,14 @@ CUSTOMER = CustomerOut(
     id=1,
     name="Amina Khan",
     phone_number="03001234567",
+    alternative_phone="03007654321",
+    category="residential",
     street_address="12 Street 4",
     ward_name="Ward 3",
     house_number="12",
+    notes="Prefers morning delivery",
+    delivery_instructions="Call before delivery",
+    preferred_delivery_time="morning",
     status="active",
     created_at=NOW,
     updated_at=NOW,
@@ -45,9 +50,14 @@ LIST_RESPONSE = CustomerListResponse(
 PAYLOAD = {
     "name": "Amina Khan",
     "phone_number": "03001234567",
+    "alternative_phone": "03007654321",
+    "category": "residential",
     "street_address": "12 Street 4",
     "ward_name": "Ward 3",
     "house_number": "12",
+    "notes": "Prefers morning delivery",
+    "delivery_instructions": "Call before delivery",
+    "preferred_delivery_time": "morning",
     "status": "active",
 }
 
@@ -103,6 +113,7 @@ def test_list_customers_passes_filters(api):
         params={
             "search": "Amina",
             "status": "inactive",
+            "category": "shop",
             "registered_from": "2026-12-01",
             "registered_to": "2026-12-29",
             "location": "Ward 3",
@@ -115,6 +126,7 @@ def test_list_customers_passes_filters(api):
     query = service["list_customers"].call_args.args[1]
     assert query.search == "Amina"
     assert query.status == "inactive"
+    assert query.category == "shop"
     assert str(query.registered_from) == "2026-12-01"
     assert query.page == 2
     assert query.page_size == 25
@@ -193,6 +205,10 @@ def test_bulk_delete_customers_returns_no_content(api):
         {**PAYLOAD, "name": "   "},
         {"phone_number": PAYLOAD["phone_number"], "street_address": PAYLOAD["street_address"], "ward_name": PAYLOAD["ward_name"]},
         {**PAYLOAD, "status": "paused"},
+        {key: value for key, value in PAYLOAD.items() if key != "category"},
+        {**PAYLOAD, "category": ""},
+        {**PAYLOAD, "category": "vip"},
+        {**PAYLOAD, "preferred_delivery_time": "night"},
     ],
 )
 def test_create_customer_rejects_invalid_request(api, payload):
@@ -211,6 +227,32 @@ def test_create_customer_rejects_unknown_ward(api):
 
     assert response.status_code == 422
     service["create_customer"].assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {key: value for key, value in PAYLOAD.items() if key != "category"},
+        {**PAYLOAD, "category": "vip"},
+        {**PAYLOAD, "preferred_delivery_time": "night"},
+    ],
+)
+def test_update_customer_rejects_invalid_request(api, payload):
+    client, service, _, _ = api
+
+    response = client.put("/api/customers/1", json=payload, headers=BEARER)
+
+    assert response.status_code == 422
+    service["update_customer"].assert_not_called()
+
+
+def test_list_customers_rejects_invalid_category(api):
+    client, service, _, _ = api
+
+    response = client.get("/api/customers", headers=BEARER, params={"category": "vip"})
+
+    assert response.status_code == 422
+    service["list_customers"].assert_not_called()
 
 
 @pytest.mark.parametrize(

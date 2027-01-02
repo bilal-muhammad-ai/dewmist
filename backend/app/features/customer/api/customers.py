@@ -7,6 +7,7 @@ from sqlalchemy.engine import Engine
 
 from app.features.customer.models.customer import (
     CustomerBulkDelete,
+    CustomerCategory,
     CustomerCreate,
     CustomerListQuery,
     CustomerListResponse,
@@ -28,6 +29,7 @@ def _not_found() -> HTTPException:
 def list_customers(
     search: str | None = None,
     status_filter: Annotated[CustomerStatus | None, Query(alias="status")] = None,
+    category: CustomerCategory | None = None,
     registered_from: date | None = None,
     registered_to: date | None = None,
     location: str | None = None,
@@ -39,6 +41,7 @@ def list_customers(
         query = CustomerListQuery(
             search=search,
             status=status_filter,
+            category=category,
             registered_from=registered_from,
             registered_to=registered_to,
             location=location,
