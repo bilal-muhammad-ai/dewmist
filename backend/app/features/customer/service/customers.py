@@ -29,9 +29,14 @@ def _to_out(customer: Customer) -> CustomerOut:
         id=customer.id,
         name=customer.name,
         phone_number=customer.phone_number,
+        alternative_phone=customer.alternative_phone,
+        category=customer.category,  # type: ignore[arg-type]
         street_address=customer.street_address,
         ward_name=customer.ward_name,
         house_number=customer.house_number,
+        notes=customer.notes,
+        delivery_instructions=customer.delivery_instructions,
+        preferred_delivery_time=customer.preferred_delivery_time,  # type: ignore[arg-type]
         status=customer.status,  # type: ignore[arg-type]
         created_at=customer.created_at,
         updated_at=customer.updated_at,
@@ -52,11 +57,14 @@ def _apply_filters(statement: Select[tuple[Customer]], query: CustomerListQuery)
             or_(
                 Customer.name.ilike(pattern),
                 Customer.phone_number.ilike(pattern),
+                Customer.alternative_phone.ilike(pattern),
                 Customer.street_address.ilike(pattern),
             )
         )
     if query.status:
         statement = statement.where(Customer.status == query.status)
+    if query.category:
+        statement = statement.where(Customer.category == query.category)
     if query.location:
         pattern = f"%{query.location}%"
         statement = statement.where(
@@ -106,9 +114,14 @@ def create_customer(engine: Engine, payload: CustomerCreate) -> CustomerOut:
         customer = Customer(
             name=payload.name,
             phone_number=payload.phone_number,
+            alternative_phone=payload.alternative_phone,
+            category=payload.category,
             street_address=payload.street_address,
             ward_name=payload.ward_name,
             house_number=payload.house_number,
+            notes=payload.notes,
+            delivery_instructions=payload.delivery_instructions,
+            preferred_delivery_time=payload.preferred_delivery_time,
             status=payload.status,
         )
         session.add(customer)
@@ -122,9 +135,14 @@ def update_customer(engine: Engine, customer_id: int, payload: CustomerUpdate) -
         customer = _get_customer(session, customer_id)
         customer.name = payload.name
         customer.phone_number = payload.phone_number
+        customer.alternative_phone = payload.alternative_phone
+        customer.category = payload.category
         customer.street_address = payload.street_address
         customer.ward_name = payload.ward_name
         customer.house_number = payload.house_number
+        customer.notes = payload.notes
+        customer.delivery_instructions = payload.delivery_instructions
+        customer.preferred_delivery_time = payload.preferred_delivery_time
         customer.status = payload.status
         customer.updated_at = _utcnow()
         session.flush()

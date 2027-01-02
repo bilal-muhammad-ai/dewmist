@@ -3,9 +3,12 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.features.customer.config.categories import ALLOWED_CATEGORY_NAMES, ALLOWED_PREFERRED_DELIVERY_TIMES
 from app.features.customer.config.wards import ALLOWED_WARD_NAMES
 
 CustomerStatus = Literal["active", "inactive"]
+CustomerCategory = Literal["residential", "shop", "institute", "distributor", "corporate", "other"]
+PreferredDeliveryTime = Literal["morning", "afternoon", "evening"]
 ALLOWED_PAGE_SIZES = frozenset({10, 25, 50, 100})
 
 
@@ -26,26 +29,52 @@ def _optional_text(value: str | None) -> str | None:
 class CustomerWrite(BaseModel):
     name: str = Field(min_length=1, max_length=160)
     phone_number: str = Field(min_length=1, max_length=40)
+    alternative_phone: str | None = Field(default=None, max_length=40)
+    category: CustomerCategory
     street_address: str = Field(min_length=1, max_length=255)
     ward_name: str = Field(min_length=1, max_length=40)
     house_number: str | None = Field(default=None, max_length=40)
+    notes: str | None = Field(default=None, max_length=2000)
+    delivery_instructions: str | None = Field(default=None, max_length=500)
+    preferred_delivery_time: PreferredDeliveryTime | None = None
     status: CustomerStatus = "active"
 
-    @field_validator("name", "phone_number", "street_address", "ward_name")
+    @field_validator("name", "phone_number", "street_address", "ward_name", "category")
     @classmethod
     def strip_required_text(cls, value: str) -> str:
         return _require_text(value)
 
-    @field_validator("house_number")
+    @field_validator("alternative_phone", "house_number", "notes", "delivery_instructions")
     @classmethod
     def strip_optional_text(cls, value: str | None) -> str | None:
         return _optional_text(value)
+
+    @field_validator("preferred_delivery_time", mode="before")
+    @classmethod
+    def strip_preferred_delivery_time(cls, value: str | None) -> str | None:
+        if isinstance(value, str) or value is None:
+            return _optional_text(value)
+        return value
 
     @field_validator("ward_name")
     @classmethod
     def validate_ward_name(cls, value: str) -> str:
         if value not in ALLOWED_WARD_NAMES:
             raise ValueError("ward_name must be one of the allowed wards")
+        return value
+
+    @field_validator("category")
+    @classmethod
+    def validate_category(cls, value: str) -> str:
+        if value not in ALLOWED_CATEGORY_NAMES:
+            raise ValueError("category must be one of the allowed categories")
+        return value
+
+    @field_validator("preferred_delivery_time")
+    @classmethod
+    def validate_preferred_delivery_time(cls, value: str | None) -> str | None:
+        if value is not None and value not in ALLOWED_PREFERRED_DELIVERY_TIMES:
+            raise ValueError("preferred_delivery_time must be one of the allowed times")
         return value
 
 
@@ -61,9 +90,14 @@ class CustomerOut(BaseModel):
     id: int
     name: str
     phone_number: str
+    alternative_phone: str | None
+    category: CustomerCategory
     street_address: str
     ward_name: str
     house_number: str | None
+    notes: str | None
+    delivery_instructions: str | None
+    preferred_delivery_time: PreferredDeliveryTime | None
     status: CustomerStatus
     created_at: datetime
     updated_at: datetime
@@ -86,6 +120,7 @@ class CustomerListResponse(BaseModel):
 class CustomerListQuery(BaseModel):
     search: str | None = None
     status: CustomerStatus | None = None
+    category: CustomerCategory | None = None
     registered_from: date | None = None
     registered_to: date | None = None
     location: str | None = None
@@ -96,6 +131,16 @@ class CustomerListQuery(BaseModel):
     @classmethod
     def strip_optional_filter(cls, value: str | None) -> str | None:
         return _optional_text(value)
+
+    @field_validator("category")
+    @classmethod
+    def validate_category_filter(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        stripped = _require_text(value)
+        if stripped not in ALLOWED_CATEGORY_NAMES:
+            raise ValueError("category must be one of the allowed categories")
+        return stripped
 
     @field_validator("page_size")
     @classmethod
