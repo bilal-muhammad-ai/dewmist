@@ -1,0 +1,172 @@
+.dm-info-card,
+.dm-metric-card,
+.dm-placeholder-panel {
+  background: #fff;
+  border: 1px solid #e0e9f4;
+  border-radius: 16px;
+  box-shadow: 0 3px 12px rgba(18, 59, 145, 0.035);
+}
+
+.dm-info-card {
+  padding: 18px;
+}
+
+.dm-info-card__header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.dm-info-card__icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #e7f4fb;
+  color: #087de0;
+}
+
+.dm-info-card h2 {
+  margin: 0;
+  color: #102e59;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.dm-info-card__list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+}
+
+.dm-info-card__row {
+  display: grid;
+  gap: 4px;
+}
+
+.dm-info-card dt {
+  color: #5b7694;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dm-info-card dd {
+  margin: 0;
+  color: #17365f;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.dm-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dm-metric-card {
+  min-height: 132px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}
+
+.dm-metric-card__icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+}
+
+.dm-metric-card__icon--blue {
+  background: #e7f4fb;
+  color: #087de0;
+}
+
+.dm-metric-card__icon--green {
+  background: #dcf8eb;
+  color: #0da45b;
+}
+
+.dm-metric-card__icon--amber {
+  background: #fff4e5;
+  color: #d97706;
+}
+
+.dm-metric-card__icon--violet {
+  background: #eee6ff;
+  color: #7145d7;
+}
+
+.dm-metric-card__value {
+  color: #102e59;
+  font-size: 22px;
+  line-height: 1.3;
+  font-weight: 800;
+}
+
+.dm-metric-card__label {
+  color: #5b7694;
+  font-size: 13px;
+}
+
+.dm-placeholder-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 220px;
+  padding: 32px 20px;
+  text-align: center;
+}
+
+.dm-placeholder-panel__icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: #e7f4fb;
+  color: #087de0;
+}
+
+.dm-placeholder-panel h2 {
+  margin: 8px 0 0;
+  color: #102e59;
+  font-size: 18px;
+}
+
+.dm-placeholder-panel p {
+  margin: 0;
+  max-width: 420px;
+  color: #5b7694;
+  font-size: 14px;
+}
+
+@media (max-width: 1100px) {
+  .dm-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .dm-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .dm-metric-card {
+    min-height: 118px;
+    padding: 12px;
+  }
+
+  .dm-metric-card__value {
+    font-size: 18px;
+  }
+}

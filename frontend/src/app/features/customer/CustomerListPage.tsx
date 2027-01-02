@@ -19,21 +19,12 @@ import { Icon } from "../../components/icons/Icon"
 import { PageHeader } from "../../components/layout/PageHeader"
 import { ConfirmDialog } from "../../components/overlay/ConfirmDialog"
 import { Modal } from "../../components/overlay/Modal"
-import { SidePanel } from "../../components/overlay/SidePanel"
 import { navigate } from "../../navigation"
-import { CustomerDetail } from "./components/CustomerDetail"
 import { CustomerForm } from "./components/CustomerForm"
 import { CustomerListItem } from "./components/CustomerListItem"
 import { customerColumns } from "./components/customerColumns"
 import { customerCopy } from "./copy"
-import {
-  bulkDeleteCustomers,
-  createCustomer,
-  deleteCustomer,
-  getCustomer,
-  listCustomers,
-  updateCustomer,
-} from "./customerApi"
+import { bulkDeleteCustomers, createCustomer, deleteCustomer, listCustomers } from "./customerApi"
 import {
   PAGE_SIZES,
   type Customer,
@@ -62,28 +53,8 @@ const emptyForm: CustomerFormValues = {
   status: "active",
 }
 
-function parseRoute(path: string) {
-  if (path === "/customers/new") return { mode: "create" as const }
-  const edit = path.match(/^\/customers\/(\d+)\/edit$/)
-  if (edit) return { mode: "edit" as const, id: Number(edit[1]) }
-  const view = path.match(/^\/customers\/(\d+)$/)
-  if (view) return { mode: "view" as const, id: Number(view[1]) }
-  return { mode: "list" as const }
-}
-
-function toForm(customer: Customer): CustomerFormValues {
-  return {
-    name: customer.name,
-    phone_number: customer.phone_number,
-    street_address: customer.street_address,
-    ward_name: customer.ward_name,
-    house_number: customer.house_number ?? "",
-    status: customer.status,
-  }
-}
-
 export function CustomerListPage({ path }: { path: string }) {
-  const route = parseRoute(path)
+  const creating = path === "/customers/new"
   const [query, setQuery] = useState<CustomerListQuery>(emptyQuery)
   const [draftFilters, setDraftFilters] = useState(emptyQuery)
   const [rows, setRows] = useState<Customer[]>([])
@@ -104,8 +75,6 @@ export function CustomerListPage({ path }: { path: string }) {
   )
   const [visibleColumns, setVisibleColumns] = useState(() => allColumns.map((column) => column.key))
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [formCustomer, setFormCustomer] = useState<Customer | null>(null)
-  const [viewCustomer, setViewCustomer] = useState<Customer | null>(null)
   const [pendingDelete, setPendingDelete] = useState<Customer | "bulk" | null>(null)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState("")
@@ -134,24 +103,6 @@ export function CustomerListPage({ path }: { path: string }) {
     void load()
   }, [load])
 
-  useEffect(() => {
-    const current = parseRoute(path)
-    if (current.mode === "create") {
-      setFormCustomer(null)
-    }
-    if ((current.mode === "view" || current.mode === "edit") && current.id) {
-      void getCustomer(current.id)
-        .then((customer) => {
-          if (current.mode === "view") setViewCustomer(customer)
-          if (current.mode === "edit") setFormCustomer(customer)
-        })
-        .catch(() => setError(customerCopy.loadError))
-    }
-    if (current.mode === "list") {
-      setViewCustomer(null)
-    }
-  }, [path])
-
   const columns = useMemo(
     () => allColumns.filter((column) => visibleColumns.includes(column.key)),
     [allColumns, visibleColumns],
@@ -176,12 +127,8 @@ export function CustomerListPage({ path }: { path: string }) {
     setSaving(true)
     setFormError("")
     try {
-      if (formCustomer) {
-        await updateCustomer(formCustomer.id, values)
-      } else {
-        await createCustomer(values)
-      }
-      setSuccess(formCustomer ? customerCopy.updateSuccess : customerCopy.createSuccess)
+      await createCustomer(values)
+      setSuccess(customerCopy.createSuccess)
       navigate("/customers")
       await load()
     } catch {
@@ -210,9 +157,6 @@ export function CustomerListPage({ path }: { path: string }) {
       setSaving(false)
     }
   }
-
-  const formOpen = route.mode === "create" || route.mode === "edit"
-  const viewOpen = route.mode === "view"
 
   return (
     <div className="dm-customer-page">
@@ -350,24 +294,20 @@ export function CustomerListPage({ path }: { path: string }) {
       </FilterDrawer>
 
       <Modal
-        title={route.mode === "edit" ? customerCopy.editCustomer : customerCopy.addCustomer}
-        open={formOpen}
+        title={customerCopy.addCustomer}
+        open={creating}
         closeLabel={customerCopy.close}
         onClose={() => navigate("/customers")}
       >
         <CustomerForm
-          key={formCustomer?.id ?? "new"}
-          initialValues={formCustomer ? toForm(formCustomer) : emptyForm}
+          key="new"
+          initialValues={emptyForm}
           submitting={saving}
           error={formError}
           onSubmit={(values) => void handleSave(values)}
           onCancel={() => navigate("/customers")}
         />
       </Modal>
-
-      <SidePanel title={customerCopy.viewCustomer} open={viewOpen} closeLabel={customerCopy.close} onClose={() => navigate("/customers")}>
-        {viewCustomer ? <CustomerDetail customer={viewCustomer} /> : null}
-      </SidePanel>
 
       <ConfirmDialog
         open={pendingDelete !== null}

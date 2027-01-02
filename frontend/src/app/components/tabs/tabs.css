@@ -1,0 +1,50 @@
+.dm-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid #e0e9f4;
+  border-radius: 16px;
+  scrollbar-width: thin;
+}
+
+.dm-tabs__tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #4d6786;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.dm-tabs__tab:hover {
+  background: #f0f6fd;
+  color: #087de0;
+}
+
+.dm-tabs__tab.is-active {
+  background: #e7f4fb;
+  color: #075fc2;
+}
+
+.dm-tabs__tab:focus-visible {
+  outline: none;
+  box-shadow: var(--dm-focus);
+}
+
+@media (max-width: 760px) {
+  .dm-tabs {
+    flex-wrap: nowrap;
+  }
+}
